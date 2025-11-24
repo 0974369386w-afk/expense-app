@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>簡易支出管理 App</title>
+  <!-- 手機版一定要加的 viewport，讓畫面依照螢幕寬度縮放 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card-bg: #ffffff;
+      --border: #d0d0d4;
+      --accent: #4b7bec;
+      --text-main: #222;
+      --text-sub: #666;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text-main);
+    }
+
+    .app {
+      max-width: 480px;            /* 手機寬度為主，平板也 OK */
+      margin: 0 auto;
+      padding: 16px 12px 24px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      margin: 4px 0 12px;
+    }
+
+    .small-text {
+      font-size: 12px;
+      color: var(--text-sub);
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    }
+
+    .card h2 {
+      font-size: 16px;
+      margin: 0 0 8px;
+    }
+
+    label {
+      display: block;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    input, select, button {
+      margin-top: 4px;
+      padding: 9px 10px;
+      font-size: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(75,123,236,0.3);
+    }
+
+    button {
+      cursor: pointer;
+      background-color: #f0f0f3;
+    }
+
+    button.primary {
+      background-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      border-color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-row button {
+      flex: 1;
+    }
+
+    .summary {
+      font-weight: bold;
+      margin-top: 4px;
+      font-size: 16px;
+    }
+
+    /* 表格區 */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;   /* 螢幕太窄時可以橫向滑動 */
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 13px;
+      min-width: 360px;   /* 避免字太擠 */
+    }
+
+    th, td {
+      border: 1px solid #e0e0e4;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #f3f3f6;
+      font-weight: 600;
+    }
+
+    td button {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    /* 手機螢幕再小一點時的調整 */
+    @media (max-width: 400px) {
+      h1 {
+        font-size: 20px;
+      }
+      .card {
+        padding: 10px 10px;
+      }
+      label {
+        font-size: 12px;
+      }
+      input, select, button {
+        font-size: 13px;
+      }
+      .summary {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <h1>簡易支出管理 App</h1>
+    <p class="small-text">
+      手機友善版：可新增支出、查看列表與總金額。資料保存在這支手機的瀏覽器（localStorage）。
+    </p>
+
+    <!-- 新增支出區塊 -->
+    <div class="card">
+      <h2>新增支出</h2>
+      <label>
+        金額（必填）：
+        <input type="number" id="amountInput" placeholder="例如：120" min="1">
+      </label>
+
+      <label>
+        類別：
+        <select id="categorySelect">
+          <option value="飲食">飲食</option>
+          <option value="交通">交通</option>
+          <option value="娛樂">娛樂</option>
+          <option value="生活用品">生活用品</option>
+          <option value="學校/實驗室">學校/實驗室</option>
+          <option value="其他">其他</option>
+        </select>
+      </label>
+
+      <label>
+        備註：
+        <input type="text" id="noteInput" placeholder="例如：早餐、計程車、買筆記本">
+      </label>
+
+      <label>
+        日期：
+        <input type="date" id="dateInput">
+      </label>
+
+      <div class="btn-row">
+        <button class="primary" onclick="addExpense()">新增支出</button>
+        <button onclick="clearAll()">清空所有</button>
+      </div>
+    </div>
+
+    <!-- 總結資訊 -->
+    <div class="card">
+      <h2>統計資訊</h2>
+      <p class="summary">總支出：<span id="totalAmount">0</span> 元</p>
+      <p class="small-text">統計目前所有紀錄中的支出金額。</p>
+    </div>
+
+    <!-- 支出列表 -->
+    <div class="card">
+      <h2>支出列表</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>金額</th>
+              <th>類別</th>
+              <th>備註</th>
+              <th>刪除</th>
+            </tr>
+          </thead>
+          <tbody id="expenseTableBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let expenses = [];
+
+    function setToday() {
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("dateInput").value = today;
+    }
+
+    function loadFromStorage() {
+      const data = localStorage.getItem("simple_expense_app");
+      expenses = data ? JSON.parse(data) : [];
+      renderTable();
+      updateTotal();
+    }
+
+    function saveToStorage() {
+      localStorage.setItem("simple_expense_app", JSON.stringify(expenses));
+    }
+
+    function addExpense() {
+      const amount = Number(document.getElementById("amountInput").value);
+      const category = document.getElementById("categorySelect").value;
+      const note = document.getElementById("noteInput").value.trim();
+      const date = document.getElementById("dateInput").value;
+
+      if (!amount || amount <= 0) {
+        alert("請輸入正確的金額！");
+        return;
+      }
+
+      expenses.push({
+        id: Date.now(),
+        amount,
+        category,
+        note,
+        date
+      });
+
+      saveToStorage();
+      renderTable();
+      updateTotal();
+
+      document.getElementById("amountInput").value = "";
+      document.getElementById("noteInput").value = "";
+    }
+
+    function deleteExpense(id) {
+      expenses = expenses.filter(item => item.id !== id);
+      saveToStorage();
+      renderTable();
+      updateTotal();
+    }
+
+    function clearAll() {
+      if (confirm("確定要刪除所有資料嗎？")) {
+        expenses = [];
+        saveToStorage();
+        renderTable();
+        updateTotal();
+      }
+    }
+
+    function updateTotal() {
+      const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+      document.getElementById("totalAmount").textContent = total;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("expenseTableBody");
+      tbody.innerHTML = "";
+
+      const sorted = [...expenses].sort((a, b) => b.date.localeCompare(a.date));
+
+      sorted.forEach(e => {
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td>${e.date}</td>
+          <td>${e.amount}</td>
+          <td>${e.category}</td>
+          <td>${e.note || "-"}</td>
+          <td><button onclick="deleteExpense(${e.id})">刪除</button></td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    setToday();
+    loadFromStorage();
+  </script>
+
+</body>
+</html>
